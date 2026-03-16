@@ -1,32 +1,218 @@
 <!DOCTYPE html>
-<html>
+<html lang="vi">
 <head>
-    <title>Hệ Thống Check ZLAPI Nội Bộ</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ZLAPI COOKIE MANAGER</title>
     <style>
-        body { background: #1a1a1a; color: #15a85f; font-family: sans-serif; text-align: center; padding-top: 50px; }
-        .box { border: 2px solid #2e69db; display: inline-block; padding: 20px; border-radius: 10px; }
-        input { padding: 10px; width: 300px; border-radius: 5px; border: none; }
-        button { padding: 10px 20px; background: #db342e; color: white; border: none; cursor: pointer; border-radius: 5px; }
+        :root {
+            --ping: #2e69db;
+            --red: #db342e;
+            --green: #15a85f;
+            --gold: #F7B503;
+            --orange: #F27806;
+            --bg: #0f0f0f;
+        }
+
+        body {
+            background-color: var(--bg);
+            color: #ffffff;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 900px;
+            background: #1a1a1a;
+            padding: 25px;
+            border-radius: 15px;
+            border: 2px solid var(--ping);
+            box-shadow: 0 0 20px rgba(46, 105, 219, 0.2);
+        }
+
+        h1 {
+            text-align: center;
+            color: var(--ping);
+            text-shadow: 2px 2px var(--bg);
+            margin-bottom: 30px;
+            font-size: 28px;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 30px;
+        }
+
+        input {
+            flex: 1;
+            padding: 12px 15px;
+            border-radius: 8px;
+            border: 1px solid #333;
+            background: #252525;
+            color: #fff;
+            outline: none;
+        }
+
+        input:focus {
+            border-color: var(--gold);
+        }
+
+        button {
+            padding: 12px 25px;
+            border-radius: 8px;
+            border: none;
+            background: var(--green);
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        button:hover {
+            background: var(--red);
+            transform: scale(1.05);
+        }
+
+        .table-container {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+        }
+
+        th {
+            background: var(--ping);
+            color: white;
+            padding: 12px;
+            text-align: left;
+            text-transform: uppercase;
+            font-size: 13px;
+        }
+
+        td {
+            padding: 12px;
+            border-bottom: 1px solid #333;
+            font-size: 14px;
+            word-break: break-all;
+        }
+
+        tr:hover {
+            background: #222;
+        }
+
+        .status-live { color: var(--green); font-weight: bold; }
+        .status-die { color: var(--red); font-weight: bold; }
+        .time-text { color: var(--gold); font-size: 12px; }
+        .cookie-text { color: #aaa; font-family: monospace; }
+
+        .loading {
+            text-align: center;
+            color: var(--orange);
+            display: none;
+        }
     </style>
 </head>
 <body>
-    <div class="box">
-        <h2>🔍 ZLAPI CHECKER</h2>
-        <p>Nhập Cookie để kiểm tra trạng thái</p>
-        <input type="text" id="cookie" placeholder="Paste cookie vào đây..."><br><br>
-        <button onclick="check()">KIỂM TRA NGAY</button>
-        <h3 id="result"></h3>
+
+    <div class="container">
+        <h1>🔍 ZLAPI COOKIE HISTORY</h1>
+        
+        <div class="input-group">
+            <input type="text" id="cookieInput" placeholder="Nhập Cookie mới cần lưu...">
+            <button onclick="saveCookie()">SAVE & CHECK</button>
+        </div>
+
+        <div id="loader" class="loading">Đang kết nối dữ liệu...</div>
+
+        <div class="table-container">
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width: 20%;">Thời Gian</th>
+                        <th style="width: 60%;">Nội Dung Cookie</th>
+                        <th style="width: 20%;">Trạng Thái</th>
+                    </tr>
+                </thead>
+                <tbody id="historyBody">
+                    </tbody>
+            </table>
+        </div>
     </div>
 
     <script>
-        function check() {
-            // Đây là giao diện, để check thật bạn cần link tới backend 
-            // Hoặc đơn giản chỉ dùng để lưu trữ thông tin nội bộ
-            document.getElementById('result').innerText = "Đang kết nối tới server bot...";
-            setTimeout(() => {
-                document.getElementById('result').innerText = "Vui lòng check trực tiếp trên Bot qua lệnh M.check";
-            }, 2000);
+        const API_URL = "https://69b7ca15ffbcd02860962c97.mockapi.io/cookies";
+
+        // 1. Hàm load lịch sử từ MockAPI
+        async function loadData() {
+            const loader = document.getElementById('loader');
+            loader.style.display = 'block';
+            try {
+                const response = await fetch(API_URL);
+                const data = await response.json();
+                const tbody = document.getElementById('historyBody');
+                tbody.innerHTML = "";
+
+                if (Array.isArray(data)) {
+                    // Hiện cái mới nhất lên đầu
+                    data.reverse().forEach(item => {
+                        const row = `
+                            <tr>
+                                <td class="time-text">${item.time}</td>
+                                <td class="cookie-text">${item.cookie.substring(0, 50)}...</td>
+                                <td class="${item.status === 'LIVE' ? 'status-live' : 'status-die'}">
+                                    ● ${item.status}
+                                </td>
+                            </tr>
+                        `;
+                        tbody.innerHTML += row;
+                    });
+                }
+            } catch (error) {
+                console.error("Lỗi:", error);
+            } finally {
+                loader.style.display = 'none';
+            }
         }
+
+        // 2. Hàm lưu Cookie mới vào MockAPI
+        async function saveCookie() {
+            const val = document.getElementById('cookieInput').value;
+            if (!val) return alert("Vui lòng nhập cookie!");
+
+            const newEntry = {
+                time: new Date().toLocaleString('vi-VN'),
+                cookie: val,
+                status: "LIVE"
+            };
+
+            try {
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: {'content-type': 'application/json'},
+                    body: JSON.stringify(newEntry)
+                });
+                
+                if (response.ok) {
+                    alert("Đã lưu Cookie vĩnh viễn!");
+                    document.getElementById('cookieInput').value = "";
+                    loadData();
+                }
+            } catch (error) {
+                alert("Lỗi khi kết nối MockAPI!");
+            }
+        }
+
+        // Tự động load dữ liệu khi mở web
+        loadData();
     </script>
 </body>
 </html>
