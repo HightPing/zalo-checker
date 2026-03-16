@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Hệ Thống Check ZLAPI Nội Bộ</title>
+    <style>
+        body { background: #1a1a1a; color: #15a85f; font-family: sans-serif; text-align: center; padding-top: 50px; }
+        .box { border: 2px solid #2e69db; display: inline-block; padding: 20px; border-radius: 10px; }
+        input { padding: 10px; width: 300px; border-radius: 5px; border: none; }
+        button { padding: 10px 20px; background: #db342e; color: white; border: none; cursor: pointer; border-radius: 5px; }
+    </style>
+</head>
+<body>
+    <div class="box">
+        <h2>🔍 ZLAPI CHECKER</h2>
+        <p>Nhập Cookie để kiểm tra trạng thái</p>
+        <input type="text" id="cookie" placeholder="Paste cookie vào đây..."><br><br>
+        <button onclick="check()">KIỂM TRA NGAY</button>
+        <h3 id="result"></h3>
+    </div>
+
+    <script>
+        function check() {
+            // Đây là giao diện, để check thật bạn cần link tới backend 
+            // Hoặc đơn giản chỉ dùng để lưu trữ thông tin nội bộ
+            document.getElementById('result').innerText = "Đang kết nối tới server bot...";
+            setTimeout(() => {
+                document.getElementById('result').innerText = "Vui lòng check trực tiếp trên Bot qua lệnh M.check";
+            }, 2000);
+        }
+    </script>
+</body>
+</html>
